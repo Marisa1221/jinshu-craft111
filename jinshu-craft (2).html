@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>陣取りクラフト</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+JP:wght@400;500;700;900&display=swap');
+
+:root{
+  --bg-dark:#1b1710;
+  --bg-panel:#241d15;
+  --panel-border:#443826;
+  --grass:#5c8a3a;
+  --grass-deep:#3f6b28;
+  --stone:#9a9a92;
+  --stone-deep:#6d6d66;
+  --diamond:#4ecdd4;
+  --gold:#e8b84b;
+  --text:#f2ead9;
+  --text-dim:#a89f87;
+  --danger:#d64545;
+
+  --p0:#d64545;
+  --p1:#3b7dd8;
+  --p2:#e0b03d;
+  --p3:#3fae7a;
+}
+
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background:var(--bg-dark);
+  background-image:
+    radial-gradient(circle at 20% 10%, rgba(255,255,255,0.03) 0, transparent 40%),
+    radial-gradient(circle at 80% 80%, rgba(255,255,255,0.02) 0, transparent 40%);
+  color:var(--text);
+  font-family:'Noto Sans JP', sans-serif;
+  min-height:100vh;
+  padding:16px;
+}
+
+.pixel{font-family:'DotGothic16', sans-serif;}
+
+button{font-family:inherit; cursor:pointer;}
+button:focus-visible, input:focus-visible{outline:3px solid var(--gold); outline-offset:2px;}
+
+@media (prefers-reduced-motion: reduce){
+  *{transition:none !important; animation:none !important;}
+}
+
+/* ---------- Setup screen ---------- */
+.setup-screen{max-width:640px; margin:0 auto;}
+.hero{text-align:center; padding:28px 12px 8px;}
+.pixel-title{
+  font-family:'DotGothic16', sans-serif;
+  font-size:clamp(28px, 6vw, 44px);
+  color:var(--gold);
+  text-shadow:3px 3px 0 var(--grass-deep), 6px 6px 0 rgba(0,0,0,0.4);
+  letter-spacing:2px;
+  margin:0 0 10px;
+}
+.subtitle{color:var(--text-dim); font-size:14px; margin:0;}
+
+.setup-card, .rules-card{
+  background:var(--bg-panel);
+  border:3px solid var(--panel-border);
+  box-shadow:inset 0 0 0 2px rgba(255,255,255,0.03);
+  padding:20px;
+  margin-top:20px;
+}
+.setup-row{margin-bottom:18px;}
+.setup-label{
+  display:block; font-family:'DotGothic16',sans-serif; font-size:14px;
+  color:var(--text-dim); margin-bottom:8px;
+}
+.btn-group{display:flex; gap:8px; flex-wrap:wrap;}
+.opt-btn{
+  font-family:'DotGothic16', sans-serif;
+  background:var(--bg-dark);
+  color:var(--text-dim);
+  border:2px solid var(--panel-border);
+  padding:10px 18px;
+  font-size:15px;
+  min-height:44px;
+}
+.opt-btn.active{
+  background:var(--grass-deep);
+  color:var(--text);
+  border-color:var(--gold);
+}
+.name-inputs{display:flex; flex-direction:column; gap:8px;}
+.name-input-wrap{display:flex; align-items:center; gap:10px;}
+.player-dot{width:16px; height:16px; flex:0 0 auto; border:2px solid rgba(0,0,0,0.4);}
+.name-input{
+  flex:1; min-height:40px; padding:6px 10px;
+  background:var(--bg-dark); border:2px solid var(--panel-border);
+  color:var(--text); font-size:14px;
+}
+.start-btn{
+  display:block; width:100%; margin-top:8px;
+  font-family:'DotGothic16', sans-serif; font-size:18px;
+  background:var(--danger); color:#fff;
+  border:2px solid #7d2424; min-height:52px;
+  box-shadow:0 4px 0 #7d2424;
+}
+.start-btn:active{transform:translateY(2px); box-shadow:0 2px 0 #7d2424;}
+
+.rules-card h2{
+  font-family:'DotGothic16', sans-serif; font-size:16px; color:var(--gold); margin:0 0 10px;
+}
+.rules-card ul{margin:0; padding-left:18px; color:var(--text-dim); font-size:13px; line-height:1.8;}
+
+/* ---------- Game screen ---------- */
+.game-screen{max-width:960px; margin:0 auto;}
+.top-bar{
+  display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;
+  background:var(--bg-panel); border:3px solid var(--panel-border); padding:10px 16px; margin-bottom:10px;
+}
+.game-title{font-family:'DotGothic16', sans-serif; font-size:16px; color:var(--gold);}
+.round-info{font-size:13px; color:var(--text-dim);}
+.turn-info{
+  font-size:14px; font-weight:700; display:flex; align-items:center; gap:6px;
+  border-left:4px solid var(--pcolor); padding-left:8px;
+}
+.turn-dot{width:10px; height:10px; background:var(--pcolor); display:inline-block; border-radius:50%;}
+.quit-btn{
+  font-family:'DotGothic16', sans-serif; font-size:12px;
+  background:var(--bg-dark); color:var(--text-dim);
+  border:2px solid var(--panel-border); padding:6px 12px; min-height:36px;
+}
+.quit-btn:hover{color:var(--danger); border-color:var(--danger);}
+
+.player-strip{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;}
+.player-chip{
+  display:flex; align-items:center; gap:6px;
+  background:var(--bg-panel); border:2px solid var(--panel-border);
+  padding:6px 10px; font-size:12px;
+}
+.player-chip.current{border-color:var(--gold);}
+.player-chip.eliminated{opacity:0.45;}
+.chip-dot{width:10px; height:10px; border-radius:50%; flex:0 0 auto;}
+.chip-lives{display:inline-flex; gap:1px;}
+.heart{font-size:11px;}
+.heart.lost{opacity:0.2; filter:grayscale(1);}
+.chip-out{color:var(--danger); font-family:'DotGothic16',sans-serif;}
+
+.main-area{display:flex; gap:16px; flex-wrap:wrap; justify-content:center;}
+
+.board{
+  display:grid;
+  gap:3px;
+  width:min(100%, 560px);
+  aspect-ratio:1/1;
+  background:var(--bg-panel);
+  border:4px solid var(--panel-border);
+  padding:6px;
+  flex:1 1 520px;
+}
+.tile{
+  position:relative;
+  background:var(--tile-bg);
+  box-shadow:inset 4px 4px 0 rgba(255,255,255,0.22), inset -4px -4px 0 rgba(0,0,0,0.28);
+  border:3px solid transparent;
+  display:flex; align-items:center; justify-content:center;
+  font-size:var(--tile-font, clamp(13px, 3.2vw, 22px));
+  min-height:0;
+  aspect-ratio:1/1;
+}
+.tile:hover{filter:brightness(1.15);}
+.tile.owned{border-color:var(--owner-color);}
+.tile.monster{
+  box-shadow:inset 0 0 0 3px rgba(214,69,69,0.85), inset 4px 4px 0 rgba(255,255,255,0.12), inset -4px -4px 0 rgba(0,0,0,0.35);
+  animation:monsterPulse 1.6s infinite;
+}
+@keyframes monsterPulse{0%,100%{filter:brightness(1);} 50%{filter:brightness(1.3);}}
+.tile-level{
+  position:absolute; top:1px; right:2px;
+  font-family:'DotGothic16', sans-serif; font-size:9px; color:#fff;
+  background:rgba(0,0,0,0.5); padding:0 3px;
+}
+.tile-monster-badge{
+  position:absolute; bottom:1px; left:2px;
+  font-family:'DotGothic16', sans-serif; font-size:9px; color:#fff;
+  background:rgba(120,0,0,0.8); padding:0 3px;
+}
+.tile-village-badge{
+  position:absolute; top:1px; left:2px; font-size:9px;
+  text-shadow:0 0 2px rgba(0,0,0,0.8);
+}
+
+.log-panel{
+  flex:1 1 220px; max-width:280px;
+  background:var(--bg-panel); border:3px solid var(--panel-border); padding:10px;
+  max-height:560px; overflow-y:auto;
+}
+.log-panel h3{font-family:'DotGothic16', sans-serif; font-size:13px; color:var(--gold); margin:0 0 8px;}
+.log-line{font-size:12px; color:var(--text-dim); line-height:1.6; margin-bottom:6px; border-bottom:1px solid var(--panel-border); padding-bottom:6px;}
+
+.hotbar{
+  margin-top:16px; background:var(--bg-panel); border:3px solid var(--panel-border); padding:12px;
+}
+.resources{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px; justify-content:center;}
+.res-slot{
+  display:flex; align-items:center; gap:4px;
+  background:var(--bg-dark); border:2px solid var(--panel-border);
+  padding:6px 10px; min-width:56px; justify-content:center;
+}
+.res-icon{font-size:16px;}
+.res-count{font-family:'DotGothic16', sans-serif; font-size:15px;}
+
+.weapon-row{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; justify-content:center;}
+.weapon-slot{
+  display:flex; align-items:center; gap:5px;
+  background:var(--bg-dark); border:2px solid var(--panel-border);
+  padding:5px 10px; font-size:12px; color:var(--text-dim);
+}
+.weapon-slot strong{color:var(--gold); font-family:'DotGothic16',sans-serif;}
+
+.actions{display:flex; gap:8px; flex-wrap:wrap; justify-content:center; align-items:center;}
+.action-btn{
+  font-family:'DotGothic16', sans-serif; font-size:14px;
+  background:var(--bg-dark); color:var(--text-dim);
+  border:2px solid var(--panel-border); padding:10px 14px; min-height:44px;
+}
+.action-btn.active{background:var(--grass-deep); color:var(--text); border-color:var(--gold);}
+.end-turn-btn{
+  font-family:'DotGothic16', sans-serif; font-size:14px;
+  background:var(--danger); color:#fff; border:2px solid #7d2424;
+  padding:10px 16px; min-height:44px; margin-left:auto;
+}
+.mode-hint{width:100%; text-align:center; font-size:12px; color:var(--text-dim); margin-top:8px;}
+
+.shop-panel{margin-top:12px; border-top:2px dashed var(--panel-border); padding-top:12px;}
+.shop-title{font-family:'DotGothic16', sans-serif; font-size:14px; color:var(--gold); margin-bottom:10px; text-align:center;}
+.shop-grid{display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:8px;}
+.shop-item{background:var(--bg-dark); border:2px solid var(--panel-border); padding:9px;}
+.shop-item-name{font-family:'DotGothic16', sans-serif; font-size:13px; color:var(--text); margin-bottom:4px;}
+.shop-item-desc{color:var(--text-dim); font-size:11px; margin-bottom:7px; line-height:1.5;}
+.shop-btn{
+  width:100%; font-family:'DotGothic16', sans-serif; font-size:12px;
+  background:var(--grass-deep); color:var(--text); border:2px solid var(--gold);
+  padding:8px; min-height:36px;
+}
+.shop-btn:disabled{background:var(--bg-panel); color:var(--text-dim); border-color:var(--panel-border); cursor:not-allowed; opacity:0.55;}
+.shop-note{text-align:center; font-size:11px; color:var(--text-dim); margin-top:8px;}
+
+@media (max-width:700px){
+  .main-area{flex-direction:column;}
+  .log-panel{max-width:none;}
+  .end-turn-btn{margin-left:0;}
+}
+
+/* ---------- Result screen ---------- */
+.result-screen{max-width:680px; margin:0 auto; text-align:center; padding-top:20px;}
+.winner-text{font-size:16px; color:var(--gold); margin-bottom:20px; line-height:1.7;}
+.result-table{width:100%; border-collapse:collapse; background:var(--bg-panel); border:3px solid var(--panel-border);}
+.result-table th, .result-table td{padding:9px 6px; border-bottom:1px solid var(--panel-border); font-size:12px;}
+.result-table th{font-family:'DotGothic16', sans-serif; color:var(--gold); background:rgba(0,0,0,0.2);}
+.winner-row{background:rgba(232,184,75,0.12);}
+.result-table .player-dot{display:inline-block; margin-right:6px; vertical-align:middle;}
+@media (max-width:480px){
+  .result-table th, .result-table td{padding:6px 3px; font-size:10.5px;}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+/* ---------- Constants ---------- */
+
+const TURN_OPTIONS = [50,100,150];
+const SIZE_BY_TURNS = {50:6, 100:10, 150:11};
+const DIAMOND_COUNT_BY_SIZE = {6:2, 10:5, 11:6};
+const MONSTER_INITIAL_CHANCE = 0.12;
+const MONSTER_TURN_SPAWN_CHANCE = 0.06;
+const MAX_LIVES = 3;
+const MAX_TILE_LEVEL = 5;
+const WIN_SCORE = 50;
+const AP_PER_TURN = 2;
+const VILLAGE_COST = {wood:8, stone:8};
+
+const TERRAIN = {
+  plains:   {name:'平原',       icon:'🌾', resource:'food',    prod:2, cost:{food:2},          bg:'var(--grass)'},
+  forest:   {name:'森',         icon:'🌲', resource:'wood',    prod:2, cost:{wood:2},          bg:'var(--grass-deep)'},
+  mountain: {name:'山',         icon:'⛰️', resource:'stone',   prod:2, cost:{stone:2},         bg:'var(--stone)'},
+  mine:     {name:'鉱山',       icon:'⛏️', resource:'iron',    prod:1, cost:{stone:3, iron:1}, bg:'var(--stone-deep)'},
+  diamond:  {name:'ダイヤ鉱脈', icon:'💎', resource:'diamond', prod:1, cost:{iron:4, stone:2}, bg:'var(--diamond)'}
+};
+
+const RES = {
+  food:{name:'食料', icon:'🌾'},
+  wood:{name:'木材', icon:'🪵'},
+  stone:{name:'石材', icon:'🪨'},
+  iron:{name:'鉄鉱石', icon:'⛏️'},
+  diamond:{name:'ダイヤモンド', icon:'💎'}
+};
+
+const SWORD_LEVELS = [
+  {level:1, name:'木の剣',   icon:'🗡️', damage:3, cost:null},
+  {level:2, name:'石の剣',   icon:'🗡️', damage:5, cost:{stone:6, diamond:1}},
+  {level:3, name:'鉄の剣',   icon:'🗡️', damage:7, cost:{iron:6, diamond:2}},
+  {level:4, name:'ダイヤの剣', icon:'🗡️', damage:9, cost:{diamond:5}}
+];
+
+const OTHER_WEAPONS = {
+  bow:{name:'弓',  icon:'🏹', damage:5,  cost:{wood:8, iron:3}},
+  axe:{name:'斧',  icon:'🪓', damage:7,  cost:{wood:5, iron:8}},
+  tnt:{name:'TNT', icon:'🧨', damage:10, cost:{stone:10, iron:10}}
+};
+
+const PLAYER_COLORS = ['var(--p0)','var(--p1)','var(--p2)','var(--p3)'];
+
+let state = null;
+
+/* ---------- Setup ---------- */
+
+function initSetupState(){
+  state = {
+    screen:'setup',
+    numPlayers:2,
+    maxTurns:50,
+    playerNames:['','','','']
+  };
+  render();
+}
+
+function weightedTerrain(){
+  const r = Math.random();
+  if(r<0.35) return 'plains';
+  if(r<0.65) return 'forest';
+  if(r<0.85) return 'mountain';
+  return 'mine';
+}
+
+function getCorners(numPlayers,size){
+  if(numPlayers===2) return [[0,0],[size-1,size-1]];
+  if(numPlayers===3) return [[0,0],[0,size-1],[size-1,Math.floor(size/2)]];
+  return [[0,0],[0,size-1],[size-1,0],[size-1,size-1]];
+}
+
+function generateBoard(numPlayers,size){
+  const corners = getCorners(numPlayers,size);
+  const board = [];
+  for(let r=0;r<size;r++){
+    const row=[];
+    for(let c=0;c<size;c++){
+      row.push({terrain:weightedTerrain(), owner:null, level:0, monster:null, village:false});
+    }
+    board.push(row);
+  }
+  corners.forEach((pos,idx)=>{
+    const [r,c]=pos;
+    board[r][c] = {terrain:'plains', owner:idx, level:1, monster:null, village:false};
+  });
+  const cornerSet = new Set(corners.map(p=>p[0]+','+p[1]));
+
+  const numDiamonds = DIAMOND_COUNT_BY_SIZE[size] || 2;
+  let placed=0, attempts=0;
+  while(placed<numDiamonds && attempts<500){
+    attempts++;
+    const r = 2+Math.floor(Math.random()*Math.max(1,size-4));
+    const c = 2+Math.floor(Math.random()*Math.max(1,size-4));
+    const key = r+','+c;
+    if(cornerSet.has(key)) continue;
+    if(board[r][c].terrain==='diamond') continue;
+    board[r][c] = {terrain:'diamond', owner:null, level:0, monster:null, village:false};
+    placed++;
+  }
+
+  for(let r=0;r<size;r++){
+    for(let c=0;c<size;c++){
+      const key = r+','+c;
+      if(cornerSet.has(key)) continue;
+      if(board[r][c].owner!==null) continue;
+      if(Math.random()<MONSTER_INITIAL_CHANCE){
+        board[r][c].monster = {hp: 3+Math.floor(Math.random()*8)};
+      }
+    }
+  }
+  return board;
+}
+
+function startGame(){
+  const numPlayers = state.numPlayers;
+  const maxTurns = state.maxTurns;
+  const size = SIZE_BY_TURNS[maxTurns];
+  const names = state.playerNames;
+  const players = [];
+  for(let i=0;i<numPlayers;i++){
+    players.push({
+      id:i,
+      name:(names[i] && names[i].trim()) ? names[i].trim() : `プレイヤー${i+1}`,
+      color:PLAYER_COLORS[i],
+      resources:{food:5, wood:5, stone:3, iron:2, diamond:0},
+      ap:0,
+      lives:MAX_LIVES,
+      eliminated:false,
+      swordLevel:1,
+      hasBow:false,
+      hasAxe:false,
+      hasTnt:false
+    });
+  }
+  state = {
+    screen:'game',
+    numPlayers, maxTurns, size, players,
+    board:generateBoard(numPlayers,size),
+    turnIndex:1,
+    currentPlayerIndex:0,
+    mode:null,
+    shopOpen:false,
+    log:[],
+    endReason:null
+  };
+  addLog(`🎮 ゲーム開始！（${size}×${size}マップ／全${maxTurns}ターン）　${state.players[0].name} の番です。`);
+  startPlayerTurn();
+  render();
+}
+
+/* ---------- Turn flow ---------- */
+
+function addLog(msg){
+  state.log.unshift(msg);
+  if(state.log.length>50) state.log.pop();
+}
+
+function currentPlayer(){ return state.players[state.currentPlayerIndex]; }
+
+function spawnRandomMonsterEvent(){
+  if(Math.random()>=MONSTER_TURN_SPAWN_CHANCE) return;
+  const candidates = [];
+  for(let r=0;r<state.size;r++){
+    for(let c=0;c<state.size;c++){
+      const tile = state.board[r][c];
+      if(tile.owner===null && !tile.monster) candidates.push([r,c]);
+    }
+  }
+  if(candidates.length===0) return;
+  const [r,c] = candidates[Math.floor(Math.random()*candidates.length)];
+  const hp = 3+Math.floor(Math.random()*8);
+  state.board[r][c].monster = {hp};
+  addLog(`👹 (${r+1},${c+1})にモンスター（HP${hp}）が出現した！`);
+}
+
+function startPlayerTurn(){
+  const player = currentPlayer();
+  const income = {food:0,wood:0,stone:0,iron:0,diamond:0};
+  for(let r=0;r<state.size;r++){
+    for(let c=0;c<state.size;c++){
+      const tile = state.board[r][c];
+      if(tile.owner===player.id){
+        const t = TERRAIN[tile.terrain];
+        const amt = t.prod*tile.level;
+        income[t.resource]+=amt;
+        player.resources[t.resource]+=amt;
+      }
+    }
+  }
+  const incomeText = Object.entries(income).filter(([k,v])=>v>0).map(([k,v])=>`${RES[k].icon}+${v}`).join(' ');
+  spawnRandomMonsterEvent();
+  addLog(`☀️ ターン${state.turnIndex}：${player.name}のターン開始　収入：${incomeText || 'なし'}`);
+  player.ap = AP_PER_TURN;
+  state.mode = null;
+  state.shopOpen = false;
+}
+
+function neighbors(r,c){
+  const list=[];
+  if(r>0) list.push([r-1,c]);
+  if(r<state.size-1) list.push([r+1,c]);
+  if(c>0) list.push([r,c-1]);
+  if(c<state.size-1) list.push([r,c+1]);
+  return list;
+}
+
+function countAdjacentOwner(r,c,playerId){
+  return neighbors(r,c).filter(([nr,nc])=>state.board[nr][nc].owner===playerId).length;
+}
+
+function isAdjacentToOwner(r,c,playerId){
+  return countAdjacentOwner(r,c,playerId)>0;
+}
+
+function hasResources(player,cost){
+  return Object.entries(cost).every(([k,v])=>player.resources[k]>=v);
+}
+
+function deductResources(player,cost){
+  Object.entries(cost).forEach(([k,v])=>{ player.resources[k]-=v; });
+}
+
+function halveCost(cost){
+  const out={};
+  Object.entries(cost).forEach(([k,v])=>{ out[k]=Math.ceil(v/2); });
+  return out;
+}
+
+function costText(cost){
+  return Object.entries(cost).map(([k,v])=>`${RES[k].icon}${v}`).join(' ');
+}
+
+/* ---------- Weapons & combat ---------- */
+
+function getPlayerWeapons(player){
+  const list = [];
+  const sw = SWORD_LEVELS[player.swordLevel-1];
+  list.push({type:'sword', icon:sw.icon, label:sw.name, damage:sw.damage});
+  if(player.hasBow) list.push({type:'bow', icon:OTHER_WEAPONS.bow.icon, label:OTHER_WEAPONS.bow.name, damage:OTHER_WEAPONS.bow.damage});
+  if(player.hasAxe) list.push({type:'axe', icon:OTHER_WEAPONS.axe.icon, label:OTHER_WEAPONS.axe.name, damage:OTHER_WEAPONS.axe.damage});
+  if(player.hasTnt) list.push({type:'tnt', icon:OTHER_WEAPONS.tnt.icon, label:OTHER_WEAPONS.tnt.name, damage:OTHER_WEAPONS.tnt.damage});
+  return list;
+}
+
+function playerHasVillage(playerId){
+  for(let r=0;r<state.size;r++){
+    for(let c=0;c<state.size;c++){
+      const t = state.board[r][c];
+      if(t.owner===playerId && t.village) return true;
+    }
+  }
+  return false;
+}
+
+/* ---------- Scoring & end conditions ---------- */
+
+function computeScore(player){
+  let score=0, tiles=0, diamondTiles=0;
+  for(let r=0;r<state.size;r++){
+    for(let c=0;c<state.size;c++){
+      const tile = state.board[r][c];
+      if(tile.owner===player.id){
+        tiles++;
+        if(tile.terrain==='diamond') diamondTiles++;
+        score += (tile.terrain==='diamond' ? 5 : 1) + (tile.level-1);
+      }
+    }
+  }
+  return {score, tiles, diamondTiles};
+}
+
+function checkGameEnd(){
+  const active = state.players.filter(p=>!p.eliminated);
+  if(active.length<=1){
+    const winner = active[0] || state.players[0];
+    state.endReason = `残りプレイヤーが${active.length}人になったため終了`;
+    computeResults(winner.id);
+    return true;
+  }
+  let topPlayer=null, topScore=-1;
+  state.players.forEach(p=>{
+    const {score} = computeScore(p);
+    if(score>topScore){ topScore=score; topPlayer=p; }
+  });
+  if(topScore>=WIN_SCORE){
+    state.endReason = `${topPlayer.name}が${WIN_SCORE}ポイントに到達したため終了`;
+    computeResults(topPlayer.id);
+    return true;
+  }
+  return false;
+}
+
+function computeResults(winnerId){
+  let results = state.players.map(player=>{
+    const {score,tiles,diamondTiles} = computeScore(player);
+    return {player, score, tiles, diamondTiles};
+  });
+  results.sort((a,b)=>b.score-a.score);
+  if(winnerId!==null && winnerId!==undefined){
+    const idx = results.findIndex(r=>r.player.id===winnerId);
+    if(idx>0){
+      const [w] = results.splice(idx,1);
+      results.unshift(w);
+    }
+  }
+  if(!state.endReason) state.endReason = '全ターン終了';
+  state.screen='result';
+  state.results=results;
+  render();
+}
+
+function restart(){
+  initSetupState();
+}
+
+/* ---------- Actions ---------- */
+
+function handleTileClick(r,c){
+  const player = currentPlayer();
+  const tile = state.board[r][c];
+
+  if(player.ap<=0){
+    addLog('⚠️ 今ターンの行動回数は残っていません。「ターン終了」を押してください。');
+    render();
+    return;
+  }
+
+  if(!state.mode){
+    const t = TERRAIN[tile.terrain];
+    const ownerText = tile.owner===null ? '未開拓' : `${state.players[tile.owner].name} (Lv${tile.level})`;
+    const extra = tile.monster ? `　👹モンスターHP${tile.monster.hp}` : (tile.village ? '　🏘️村あり' : '');
+    addLog(`ℹ️ (${r+1},${c+1}) ${t.icon}${t.name}　所有：${ownerText}　開拓コスト：${costText(t.cost)}${extra}`);
+    render();
+    return;
+  }
+
+  if(state.mode==='claim'){
+    if(tile.owner!==null){ addLog('⚠️ そこは既に誰かの土地です。'); render(); return; }
+    if(!isAdjacentToOwner(r,c,player.id)){ addLog('⚠️ 自分の土地に隣接するマスしか開拓できません。'); render(); return; }
+
+    if(tile.monster){
+      const weapons = getPlayerWeapons(player);
+      const weapon = weapons[Math.floor(Math.random()*weapons.length)];
+      const hp = tile.monster.hp;
+      player.ap -= 1;
+      if(weapon.damage>=hp){
+        tile.monster = null;
+        addLog(`⚔️ ${player.name}が👹モンスター(HP${hp})を${weapon.icon}${weapon.label}(威力${weapon.damage})で討伐！`);
+        const cost = TERRAIN[tile.terrain].cost;
+        if(!hasResources(player,cost)){
+          addLog(`⚠️ 討伐には成功したが資源不足で開拓できなかった（必要：${costText(cost)}）`);
+        } else {
+          deductResources(player,cost);
+          tile.owner = player.id; tile.level = 1;
+          addLog(`🚩 ${player.name}が(${r+1},${c+1}) ${TERRAIN[tile.terrain].icon}${TERRAIN[tile.terrain].name}を開拓した！`);
+        }
+      } else {
+        player.lives -= 1;
+        addLog(`💥 ${player.name}が👹モンスター(HP${hp})に${weapon.icon}${weapon.label}(威力${weapon.damage})で敗北…ライフ-1（残り${Math.max(0,player.lives)}）`);
+        if(player.lives<=0){
+          player.eliminated = true;
+          addLog(`☠️ ${player.name}は脱落した…`);
+        }
+      }
+    } else {
+      const cost = TERRAIN[tile.terrain].cost;
+      if(!hasResources(player,cost)){ addLog(`⚠️ 資源が足りません（必要：${costText(cost)}）`); render(); return; }
+      deductResources(player,cost);
+      tile.owner = player.id; tile.level = 1;
+      player.ap -= 1;
+      addLog(`🚩 ${player.name}が(${r+1},${c+1}) ${TERRAIN[tile.terrain].icon}${TERRAIN[tile.terrain].name}を開拓した！`);
+    }
+  } else if(state.mode==='attack'){
+    if(tile.owner===null || tile.owner===player.id){ addLog('⚠️ 相手が所有する土地を選んでください。'); render(); return; }
+    if(!isAdjacentToOwner(r,c,player.id)){ addLog('⚠️ 自分の土地に隣接するマスしか侵攻できません。'); render(); return; }
+    const cost = halveCost(TERRAIN[tile.terrain].cost);
+    if(!hasResources(player,cost)){ addLog(`⚠️ 侵攻に必要な資源が足りません（必要：${costText(cost)}）`); render(); return; }
+    deductResources(player,cost);
+    const defender = state.players[tile.owner];
+    const supportBonus = Math.min(3,countAdjacentOwner(r,c,player.id));
+    const defenseBonus = Math.min(3,countAdjacentOwner(r,c,defender.id)) + tile.level;
+    const atkRoll = 1+Math.floor(Math.random()*6);
+    const defRoll = 1+Math.floor(Math.random()*6);
+    const atkTotal = atkRoll+supportBonus;
+    const defTotal = defRoll+defenseBonus;
+    player.ap -= 1;
+    if(atkTotal>defTotal){
+      tile.owner = player.id; tile.level = 1; tile.village = false;
+      addLog(`⚔️ ${player.name} が ${defender.name} の(${r+1},${c+1})に侵攻！（攻${atkTotal} vs 防${defTotal}）→ 制圧成功！`);
+    } else {
+      addLog(`⚔️ ${player.name} が ${defender.name} の(${r+1},${c+1})に侵攻！（攻${atkTotal} vs 防${defTotal}）→ 防衛成功、奪えなかった`);
+    }
+  } else if(state.mode==='upgrade'){
+    if(tile.owner!==player.id){ addLog('⚠️ 自分の土地を選んでください。'); render(); return; }
+    if(tile.level>=MAX_TILE_LEVEL){ addLog(`⚠️ これ以上アップグレードできません（最大Lv${MAX_TILE_LEVEL}）。`); render(); return; }
+    const cost = TERRAIN[tile.terrain].cost;
+    if(!hasResources(player,cost)){ addLog(`⚠️ 資源が足りません（必要：${costText(cost)}）`); render(); return; }
+    deductResources(player,cost);
+    tile.level += 1;
+    player.ap -= 1;
+    addLog(`⬆️ ${player.name}が(${r+1},${c+1})をLv${tile.level}にアップグレード！（土地スコア+1）`);
+  } else if(state.mode==='village'){
+    if(tile.owner!==player.id){ addLog('⚠️ 自分の土地を選んでください。'); render(); return; }
+    if(tile.village){ addLog('⚠️ すでに村があります。'); render(); return; }
+    if(!hasResources(player,VILLAGE_COST)){ addLog(`⚠️ 資源が足りません（必要：${costText(VILLAGE_COST)}）`); render(); return; }
+    deductResources(player,VILLAGE_COST);
+    tile.village = true;
+    player.ap -= 1;
+    addLog(`🏘️ ${player.name}が(${r+1},${c+1})に村を建てた！武器屋が使えるようになった。`);
+  }
+
+  if(checkGameEnd()) return;
+  render();
+}
+
+function setMode(mode){
+  const player = currentPlayer();
+  if(player.ap<=0){ addLog('⚠️ 行動回数が残っていません。'); render(); return; }
+  state.mode = (state.mode===mode) ? null : mode;
+  if(state.mode){ state.shopOpen = false; }
+  render();
+}
+
+function toggleShop(){
+  state.shopOpen = !state.shopOpen;
+  if(state.shopOpen){ state.mode = null; }
+  render();
+}
+
+function quitGame(){
+  if(confirm('ゲームを中断してタイトル画面に戻りますか？現在の進行状況は失われます。')){
+    initSetupState();
+  }
+}
+
+function upgradeSword(){
+  const player = currentPlayer();
+  if(player.ap<=0){ addLog('⚠️ 行動回数が残っていません。'); render(); return; }
+  if(!playerHasVillage(player.id)){ addLog('⚠️ 剣のアップグレードには自分の土地の村が必要です。'); render(); return; }
+  if(player.swordLevel>=SWORD_LEVELS.length){ addLog('⚠️ 剣はすでに最大レベルです。'); render(); return; }
+  const next = SWORD_LEVELS[player.swordLevel];
+  if(!hasResources(player,next.cost)){ addLog(`⚠️ 資源が足りません（必要：${costText(next.cost)}）`); render(); return; }
+  deductResources(player,next.cost);
+  player.swordLevel += 1;
+  player.ap -= 1;
+  addLog(`🗡️ ${player.name}の剣が${next.name}にアップグレード！（威力${next.damage}）`);
+  render();
+}
+
+function buyWeapon(type){
+  const player = currentPlayer();
+  if(player.ap<=0){ addLog('⚠️ 行動回数が残っていません。'); render(); return; }
+  if(!playerHasVillage(player.id)){ addLog('⚠️ 武器の購入には自分の土地の村が必要です。'); render(); return; }
+  const flagMap = {bow:'hasBow', axe:'hasAxe', tnt:'hasTnt'};
+  const flag = flagMap[type];
+  if(player[flag]){ addLog('⚠️ すでに所持しています。'); render(); return; }
+  const data = OTHER_WEAPONS[type];
+  if(!hasResources(player,data.cost)){ addLog(`⚠️ 資源が足りません（必要：${costText(data.cost)}）`); render(); return; }
+  deductResources(player,data.cost);
+  player[flag] = true;
+  player.ap -= 1;
+  addLog(`${data.icon} ${player.name}が${data.name}を購入した！（威力${data.damage}）`);
+  render();
+}
+
+function nextActivePlayerIndex(fromIndex){
+  let idx = fromIndex;
+  for(let i=0;i<state.players.length;i++){
+    idx = (idx+1) % state.players.length;
+    if(!state.players[idx].eliminated) return idx;
+  }
+  return fromIndex;
+}
+
+function endTurn(){
+  if(checkGameEnd()) return;
+  state.turnIndex += 1;
+  if(state.turnIndex>state.maxTurns){
+    state.endReason = '全ターン終了';
+    computeResults(null);
+    return;
+  }
+  state.currentPlayerIndex = nextActivePlayerIndex(state.currentPlayerIndex);
+  startPlayerTurn();
+  render();
+}
+
+/* ---------- Rendering ---------- */
+
+function render(){
+  const app = document.getElementById('app');
+  if(state.screen==='setup') app.innerHTML = renderSetupHTML();
+  else if(state.screen==='game') app.innerHTML = renderGameHTML();
+  else if(state.screen==='result') app.innerHTML = renderResultHTML();
+}
+
+function renderSetupHTML(){
+  return `
+  <div class="setup-screen">
+    <div class="hero">
+      <h1 class="pixel-title">陣取りクラフト</h1>
+      <p class="subtitle">資源を集め、モンスターを討伐し、土地を切り拓いてポイントを競え</p>
+    </div>
+    <div class="setup-card">
+      <div class="setup-row">
+        <span class="setup-label pixel">プレイヤー人数</span>
+        <div class="btn-group">
+          ${[2,3,4].map(n=>`<button class="opt-btn ${state.numPlayers===n?'active':''}" data-action="set-players" data-value="${n}">${n}人</button>`).join('')}
+        </div>
+      </div>
+      <div class="setup-row">
+        <span class="setup-label pixel">総ターン数（マップサイズが変わります）</span>
+        <div class="btn-group">
+          ${TURN_OPTIONS.map(n=>`<button class="opt-btn ${state.maxTurns===n?'active':''}" data-action="set-turns" data-value="${n}">${n}ターン（${SIZE_BY_TURNS[n]}×${SIZE_BY_TURNS[n]}）</button>`).join('')}
+        </div>
+      </div>
+      <div class="setup-row">
+        <span class="setup-label pixel">プレイヤー名（省略可）</span>
+        <div class="name-inputs">
+          ${Array.from({length:state.numPlayers}).map((_,i)=>`
+            <div class="name-input-wrap">
+              <span class="player-dot" style="background:${PLAYER_COLORS[i]}"></span>
+              <input type="text" maxlength="10" class="name-input" id="player-name-${i}" placeholder="プレイヤー${i+1}" value="${state.playerNames[i]||''}">
+            </div>`).join('')}
+        </div>
+      </div>
+      <button class="start-btn" data-action="start-game">ゲーム開始 ▶</button>
+    </div>
+    <div class="rules-card">
+      <h2>あそびかた</h2>
+      <ul>
+        <li>🌾平原・🌲森・⛰️山・⛏️鉱山・💎ダイヤ鉱脈のマスを開拓して資源を集めよう</li>
+        <li>1ターンの行動回数は2回。「開拓」「侵攻」「強化」「村」「武器屋」から選んで実行しよう</li>
+        <li>土地は1マスにつき1ポイント、💎ダイヤ鉱脈は1マスにつき5ポイント。土地はLv5まで強化でき、1レベルごとにそのマスのポイント+1</li>
+        <li>マスにはランダムで👹モンスターが出現することがある。開拓時にモンスターがいると自動で戦闘になり、倒せないとライフが1減る（ライフは3つで回復不可、0になると脱落）</li>
+        <li>戦闘では所持武器からランダムに1つ選んで使用。初期装備は🗡️木の剣(威力3)。石→鉄→ダイヤと強化でき、🏹弓(5)・🪓斧(7)・🧨TNT(10)も購入可能</li>
+        <li>武器の強化・新規購入には自分の土地に🏘️村が必要。剣の強化にはダイヤモンドも必要</li>
+        <li>いずれかのプレイヤーが50ポイントに到達、または残りプレイヤーが1人になった時点でゲーム終了。全ターン消化時も終了し、ポイント最多のプレイヤーが優勝！</li>
+      </ul>
+    </div>
+  </div>`;
+}
+
+function livesHTML(player){
+  let hearts='';
+  for(let i=0;i<MAX_LIVES;i++){
+    hearts += `<span class="heart ${i<player.lives?'':'lost'}">❤️</span>`;
+  }
+  return `<span class="chip-lives">${hearts}</span>`;
+}
+
+function playerChipHTML(p){
+  const {score} = computeScore(p);
+  const isCurrent = state.players[state.currentPlayerIndex].id===p.id;
+  return `<div class="player-chip ${isCurrent?'current':''} ${p.eliminated?'eliminated':''}">
+    <span class="chip-dot" style="background:${p.color}"></span>
+    <span>${p.name}</span>
+    <span class="pixel">${score}pt</span>
+    ${livesHTML(p)}
+    ${p.eliminated?'<span class="chip-out">脱落</span>':''}
+  </div>`;
+}
+
+function weaponRowHTML(player){
+  return getPlayerWeapons(player).map(w=>`<div class="weapon-slot">${w.icon}${w.label} <strong>威力${w.damage}</strong></div>`).join('');
+}
+
+function shopPanelHTML(player){
+  const hasVillage = playerHasVillage(player.id);
+  let items = '';
+
+  if(player.swordLevel < SWORD_LEVELS.length){
+    const next = SWORD_LEVELS[player.swordLevel];
+    const disabled = !hasVillage || !hasResources(player,next.cost) || player.ap<=0;
+    items += `<div class="shop-item">
+      <div class="shop-item-name">🗡️ 剣を${next.name}へ強化</div>
+      <div class="shop-item-desc">威力${next.damage}／必要：${costText(next.cost)}</div>
+      <button class="shop-btn" data-action="shop-upgrade-sword" ${disabled?'disabled':''}>アップグレード</button>
+    </div>`;
+  } else {
+    items += `<div class="shop-item"><div class="shop-item-name">🗡️ 剣は最大レベルです</div></div>`;
+  }
+
+  ['bow','axe','tnt'].forEach(type=>{
+    const data = OTHER_WEAPONS[type];
+    const flagMap = {bow:'hasBow', axe:'hasAxe', tnt:'hasTnt'};
+    const owned = player[flagMap[type]];
+    if(owned){
+      items += `<div class="shop-item">
+        <div class="shop-item-name">${data.icon} ${data.name}（所持済み）</div>
+        <div class="shop-item-desc">威力${data.damage}</div>
+      </div>`;
+    } else {
+      const disabled = !hasVillage || !hasResources(player,data.cost) || player.ap<=0;
+      items += `<div class="shop-item">
+        <div class="shop-item-name">${data.icon} ${data.name}を購入</div>
+        <div class="shop-item-desc">威力${data.damage}／必要：${costText(data.cost)}</div>
+        <button class="shop-btn" data-action="shop-buy-${type}" ${disabled?'disabled':''}>購入</button>
+      </div>`;
+    }
+  });
+
+  return `<div class="shop-panel">
+    <div class="shop-title">🛒 武器屋${hasVillage?'':'（自分の土地に村が必要）'}</div>
+    <div class="shop-grid">${items}</div>
+    <div class="shop-note">購入・強化には行動回数1が必要です</div>
+  </div>`;
+}
+
+function renderGameHTML(){
+  const player = currentPlayer();
+  const size = state.size;
+  const iconFontSize = size<=6 ? 'clamp(16px,4.5vw,26px)' : size<=10 ? 'clamp(10px,2.8vw,17px)' : 'clamp(9px,2.4vw,15px)';
+
+  let boardHTML = `<div class="board" style="grid-template-columns:repeat(${size}, 1fr); --tile-font:${iconFontSize};">`;
+  for(let r=0;r<size;r++){
+    for(let c=0;c<size;c++){
+      const tile = state.board[r][c];
+      const t = TERRAIN[tile.terrain];
+      const ownerColor = tile.owner!==null ? state.players[tile.owner].color : 'transparent';
+      const ownerClass = tile.owner!==null ? 'owned' : '';
+      const monsterClass = tile.monster ? 'monster' : '';
+      const ownerName = tile.owner!==null ? state.players[tile.owner].name : '未開拓';
+      const monsterInfo = tile.monster ? `／👹モンスターHP${tile.monster.hp}` : '';
+      const titleText = `${t.name} / 所有:${ownerName} / コスト:${costText(t.cost)}${monsterInfo}`;
+      boardHTML += `<div class="tile ${ownerClass} ${monsterClass}" style="--tile-bg:${t.bg}; --owner-color:${ownerColor}" data-action="tile-click" data-r="${r}" data-c="${c}" title="${titleText}">
+        <span class="tile-icon">${tile.monster ? '👹' : t.icon}</span>
+        ${tile.level>1 ? `<span class="tile-level">Lv${tile.level}</span>` : ''}
+        ${tile.monster ? `<span class="tile-monster-badge">HP${tile.monster.hp}</span>` : ''}
+        ${tile.village ? `<span class="tile-village-badge">🏘️</span>` : ''}
+      </div>`;
+    }
+  }
+  boardHTML += '</div>';
+
+  const resourceBar = Object.entries(player.resources).map(([k,v])=>`
+    <div class="res-slot"><span class="res-icon">${RES[k].icon}</span><span class="res-count">${v}</span></div>
+  `).join('');
+
+  const logHTML = state.log.slice(0,10).map(l=>`<div class="log-line">${l}</div>`).join('');
+
+  let hint = 'マスをクリックすると情報が見られます。行動を選んでください。';
+  if(state.mode==='claim') hint = '開拓モード：自分の土地に隣接する未開拓のマスをクリック（👹モンスターがいる場合は自動で戦闘）';
+  if(state.mode==='attack') hint = '侵攻モード：自分の土地に隣接する相手のマスをクリック';
+  if(state.mode==='upgrade') hint = `アップグレードモード：強化したい自分の土地をクリック（最大Lv${MAX_TILE_LEVEL}）`;
+  if(state.mode==='village') hint = '村を建てるモード：村を建てたい自分の土地をクリック';
+
+  return `
+  <div class="game-screen">
+    <div class="top-bar">
+      <div class="game-title pixel">陣取りクラフト</div>
+      <div class="round-info">ターン ${state.turnIndex} / ${state.maxTurns}</div>
+      <div class="turn-info" style="--pcolor:${player.color}"><span class="turn-dot"></span>${player.name}の番　残り行動：${player.ap}</div>
+      <button class="quit-btn" data-action="quit-game">🚪 やめる</button>
+    </div>
+    <div class="player-strip">${state.players.map(p=>playerChipHTML(p)).join('')}</div>
+    <div class="main-area">
+      ${boardHTML}
+      <div class="log-panel">
+        <h3>ログ</h3>
+        ${logHTML}
+      </div>
+    </div>
+    <div class="hotbar">
+      <div class="resources">${resourceBar}</div>
+      <div class="weapon-row">${weaponRowHTML(player)}</div>
+      <div class="actions">
+        <button class="action-btn ${state.mode==='claim'?'active':''}" data-action="set-mode" data-mode="claim">🚩 開拓</button>
+        <button class="action-btn ${state.mode==='attack'?'active':''}" data-action="set-mode" data-mode="attack">⚔️ 侵攻</button>
+        <button class="action-btn ${state.mode==='upgrade'?'active':''}" data-action="set-mode" data-mode="upgrade">⬆️ 強化</button>
+        <button class="action-btn ${state.mode==='village'?'active':''}" data-action="set-mode" data-mode="village">🏘️ 村</button>
+        <button class="action-btn ${state.shopOpen?'active':''}" data-action="toggle-shop">🛒 武器屋</button>
+        <button class="end-turn-btn" data-action="end-turn">ターン終了 ▶</button>
+      </div>
+      <div class="mode-hint">${hint}</div>
+      ${state.shopOpen ? shopPanelHTML(player) : ''}
+    </div>
+  </div>`;
+}
+
+function renderResultHTML(){
+  const rows = state.results.map((res,idx)=>`
+    <tr class="${idx===0?'winner-row':''}">
+      <td>${idx===0?'🏆':idx+1}</td>
+      <td><span class="player-dot" style="background:${res.player.color}; display:inline-block; width:12px; height:12px;"></span>${res.player.name}</td>
+      <td>${res.tiles}</td>
+      <td>${res.diamondTiles}</td>
+      <td>${res.player.lives}/${MAX_LIVES}</td>
+      <td>${res.player.eliminated?'☠️脱落':'✅生存'}</td>
+      <td>${res.score}</td>
+    </tr>
+  `).join('');
+
+  return `
+  <div class="result-screen">
+    <h1 class="pixel-title">ゲーム終了！</h1>
+    <p class="winner-text">🏆 ${state.results[0].player.name} の勝利！<br>（${state.endReason}）</p>
+    <table class="result-table">
+      <thead><tr><th>順位</th><th>プレイヤー</th><th>土地数</th><th>ダイヤ地</th><th>ライフ</th><th>状態</th><th>スコア</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <button class="start-btn" data-action="restart" style="margin-top:20px;">もう一度あそぶ</button>
+  </div>`;
+}
+
+/* ---------- Event delegation ---------- */
+
+document.getElementById('app').addEventListener('click', function(e){
+  const target = e.target.closest('[data-action]');
+  if(!target) return;
+  const action = target.dataset.action;
+  if(action==='set-players'){ state.numPlayers = parseInt(target.dataset.value); render(); }
+  else if(action==='set-turns'){ state.maxTurns = parseInt(target.dataset.value); render(); }
+  else if(action==='start-game'){ startGame(); }
+  else if(action==='tile-click'){ handleTileClick(parseInt(target.dataset.r), parseInt(target.dataset.c)); }
+  else if(action==='set-mode'){ setMode(target.dataset.mode); }
+  else if(action==='toggle-shop'){ toggleShop(); }
+  else if(action==='shop-upgrade-sword'){ upgradeSword(); }
+  else if(action==='shop-buy-bow'){ buyWeapon('bow'); }
+  else if(action==='shop-buy-axe'){ buyWeapon('axe'); }
+  else if(action==='shop-buy-tnt'){ buyWeapon('tnt'); }
+  else if(action==='end-turn'){ endTurn(); }
+  else if(action==='restart'){ restart(); }
+  else if(action==='quit-game'){ quitGame(); }
+});
+
+document.getElementById('app').addEventListener('input', function(e){
+  if(e.target.classList.contains('name-input')){
+    const idx = parseInt(e.target.id.replace('player-name-',''));
+    state.playerNames[idx] = e.target.value;
+  }
+});
+
+initSetupState();
+</script>
+</body>
+</html>
